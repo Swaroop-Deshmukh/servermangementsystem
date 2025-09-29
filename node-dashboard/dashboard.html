@@ -1,0 +1,1180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Enterprise Server Monitoring Platform</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
+            color: #1e293b;
+        }
+
+        .enterprise-card {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .enterprise-card:hover {
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+            transform: translateY(-2px);
+        }
+
+        .metric-card {
+            background: linear-gradient(135deg, #ffffff 0%, #f1f5f9 100%);
+            border-left: 4px solid #3b82f6;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .status-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            display: inline-block;
+            animation: pulse 2s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.7; transform: scale(1.1); }
+        }
+
+        .status-online { background: #10b981; }
+        .status-warning { background: #f59e0b; }
+        .status-error { background: #ef4444; }
+        .status-offline { background: #94a3b8; }
+
+        .progress-bar {
+            height: 8px;
+            background: #e2e8f0;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            border-radius: 4px;
+            transition: width 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .cpu-gradient { background: linear-gradient(90deg, #3b82f6, #1d4ed8); }
+        .memory-gradient { background: linear-gradient(90deg, #10b981, #047857); }
+
+        .data-table {
+            background: #ffffff;
+            border-collapse: separate;
+            border-spacing: 0;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            border: 1px solid #e2e8f0;
+        }
+
+        .data-table th {
+            background: linear-gradient(135deg, #f1f5f9 0%, #e2e8f0 100%);
+            color: #1e293b;
+            font-weight: 600;
+            font-size: 12px;
+            padding: 16px 20px;
+            text-align: left;
+            border-bottom: 2px solid #e2e8f0;
+            cursor: pointer;
+        }
+
+        .data-table td {
+            padding: 16px 20px;
+            border-bottom: 1px solid #f1f5f9;
+            font-size: 14px;
+            transition: all 0.2s;
+        }
+
+        .data-table tr:hover td {
+            background: #f8fafc;
+            cursor: pointer;
+        }
+
+        .nav-button {
+            background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
+            color: white;
+            padding: 10px 20px;
+            border-radius: 8px;
+            font-weight: 500;
+            transition: all 0.3s;
+            border: none;
+            cursor: pointer;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+
+        .nav-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(59, 130, 246, 0.4);
+        }
+
+        .nav-button.secondary {
+            background: #ffffff;
+            color: #1e293b;
+            border: 1px solid #e2e8f0;
+        }
+
+        .nav-button.secondary:hover {
+            background: #f8fafc;
+        }
+
+        .chart-container {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+
+        .metric-value {
+            font-size: 2.5rem;
+            font-weight: 800;
+            color: #3b82f6;
+        }
+
+        .metric-label {
+            font-size: 14px;
+            color: #64748b;
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #3b82f6;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .alert-badge {
+            background: #ef4444;
+            color: white;
+            font-size: 12px;
+            padding: 4px 8px;
+            border-radius: 12px;
+            font-weight: 600;
+        }
+
+        .connection-status {
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .connected {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .disconnected {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .page {
+            opacity: 1;
+            transform: translateX(0);
+            transition: all 0.3s ease-in-out;
+        }
+
+        .page.slide-out-left {
+            opacity: 0;
+            transform: translateX(-100px);
+        }
+
+        .performance-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 24px;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .mono {
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .breadcrumb .active {
+            color: #3b82f6;
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body class="min-h-screen bg-gray-50">
+    
+    <!-- Header -->
+    <header class="bg-white shadow-sm border-b border-gray-200 sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-6 py-4">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center space-x-6">
+                    <div class="flex items-center space-x-3">
+                        <div class="w-10 h-10 bg-gradient-to-br from-blue-500 to-blue-600 rounded-xl flex items-center justify-center shadow-lg">
+                            <span class="text-white font-bold text-lg">SM</span>
+                        </div>
+                        <div>
+                            <h1 class="text-2xl font-bold text-gray-900">Server Monitoring</h1>
+                            <p class="text-sm text-gray-500">Enterprise Infrastructure Dashboard</p>
+                        </div>
+                    </div>
+                    
+                    <!-- Breadcrumb -->
+                    <nav class="flex items-center space-x-2 text-sm text-gray-500" id="breadcrumb">
+                        <span class="active">Dashboard</span>
+                    </nav>
+                </div>
+                
+                <div class="flex items-center space-x-4">
+                    <div class="connection-status disconnected flex items-center space-x-2" id="connection-status-container">
+                        <div class="loading" id="loading-indicator"></div>
+                        <span id="connection-status">Connecting...</span>
+                    </div>
+                    
+                    <div class="text-sm text-gray-500 mono" id="current-time"></div>
+                    
+                    <button class="nav-button secondary relative">
+                        <span>🔔</span>
+                        <span class="alert-badge absolute -top-2 -right-2" id="alert-count">0</span>
+                    </button>
+                    
+                  <div class="flex space-x-2" id="client-avatars"></div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content Container -->
+    <main class="max-w-7xl mx-auto px-6 py-8 relative">
+        
+        <!-- Dashboard Page -->
+        <div id="dashboard-page" class="page">
+            <!-- Summary Cards -->
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+                <div class="metric-card enterprise-card p-6 rounded-xl">
+                    <div class="relative z-10">
+                        <div class="metric-label mb-2">Total Clients</div>
+                        <div class="metric-value" id="total-clients">0</div>
+                        <p class="text-sm text-gray-600 mt-2">Connected servers</p>
+                    </div>
+                </div>
+                
+                <div class="metric-card enterprise-card p-6 rounded-xl">
+                    <div class="relative z-10">
+                        <div class="metric-label mb-2">Online</div>
+                        <div class="metric-value text-green-600" id="online-clients">0</div>
+                        <p class="text-sm text-gray-600 mt-2">Active connections</p>
+                    </div>
+                </div>
+                
+                <div class="metric-card enterprise-card p-6 rounded-xl">
+                    <div class="relative z-10">
+                        <div class="metric-label mb-2">Offline</div>
+                        <div class="metric-value text-red-600" id="offline-clients">0</div>
+                        <p class="text-sm text-gray-600 mt-2">Disconnected servers</p>
+                    </div>
+                </div>
+                
+                <div class="metric-card enterprise-card p-6 rounded-xl">
+                    <div class="relative z-10">
+                        <div class="metric-label mb-2">Average Load</div>
+                        <div class="metric-value text-purple-600" id="avg-load">0%</div>
+                        <p class="text-sm text-gray-600 mt-2">System utilization</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Client List -->
+            <div class="enterprise-card rounded-xl overflow-hidden">
+                <div class="px-6 py-4 border-b border-gray-200 bg-gray-50">
+                    <div class="flex justify-between items-center">
+                        <h2 class="text-xl font-semibold text-gray-900">Server Fleet</h2>
+                        <div class="flex space-x-3">
+                            <button class="nav-button secondary" onclick="refreshData()">
+                                🔄 Refresh
+                            </button>
+                            <button class="nav-button">📊 Export Data</button>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="overflow-x-auto">
+                    <table class="data-table w-full">
+                        <thead>
+                            <tr>
+                                <th>Client Name</th>
+                                <th>Status</th>
+                                <th>CPU Usage</th>
+                                <th>Memory Usage</th>
+                                <th>Memory Total</th>
+                                <th>Memory %</th>
+                                <th>Uptime</th>
+                                <th>Last Update</th>
+                            </tr>
+                        </thead>
+                        <tbody id="client-table-body">
+                            <tr>
+                                <td colspan="8" class="text-center py-8 text-gray-500">
+                                    <div class="loading mx-auto mb-4"></div>
+                                    Waiting for server connections...
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Client Details Page -->
+        <div id="client-details-page" class="page hidden">
+            <div class="mb-6">
+                <button class="nav-button secondary" onclick="navigateToPage('dashboard')">
+                    ← Back to Dashboard
+                </button>
+            </div>
+
+            <!-- Client Info Header -->
+            <div class="enterprise-card rounded-xl p-6 mb-6">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h2 class="text-3xl font-bold text-gray-900" id="client-name-header">Client Details</h2>
+                        <p class="text-gray-600 mt-2" id="client-info-text">Server performance monitoring</p>
+                    </div>
+                    <div class="flex items-center space-x-6">
+                        <div class="connection-status connected" id="client-status-badge">
+                            <span class="status-dot status-online mr-2"></span>
+                            Online
+                        </div>
+                        <div class="text-right">
+                            <div class="text-sm text-gray-500">Last Updated</div>
+                            <div class="font-mono text-lg font-semibold" id="last-update-time">--:--:--</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Real-time Metrics Cards -->
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+                <div class="enterprise-card p-6 rounded-xl">
+                    <div class="flex items-center justify-between mb-4">
+                        <div>
+                            <div class="metric-label">CPU Usage</div>
+                            <div class="text-3xl font-bold text-blue-600 mono" id="cpu-current-value">0%</div>
+                        </div>
+                        <div class="text-4xl">🖥️</div>
+                    </div>
+                    <div class="progress-bar">
+                        <div class="progress-fill cpu-gradient" id="cpu-progress-bar" style="width: 0%"></div>
+                    </div>
+                </div>
+
+                <div class="enterprise-card p-6 rounded-xl">
+                    <div class="flex items-center justify-between mb-4">
+                        <div>
+                            <div class="metric-label">Memory Usage</div>
+                            <div class="text-3xl font-bold text-green-600 mono" id="memory-current-value">0%</div>
+                        </div>
+                        <div class="text-4xl">💾</div>
+                    </div>
+                    <div class="progress-bar">
+                        <div class="progress-fill memory-gradient" id="memory-progress-bar" style="width: 0%"></div>
+                    </div>
+                </div>
+
+                <div class="enterprise-card p-6 rounded-xl">
+                    <div class="flex items-center justify-between mb-4">
+                        <div>
+                            <div class="metric-label">Memory Used</div>
+                            <div class="text-3xl font-bold text-purple-600 mono" id="memory-used-value">0 MB</div>
+                        </div>
+                        <div class="text-4xl">📊</div>
+                    </div>
+                    <div class="text-sm text-gray-500">
+                        Total: <span class="font-mono" id="memory-total-value">0 MB</span>
+                    </div>
+                </div>
+
+                <div class="enterprise-card p-6 rounded-xl">
+                    <div class="flex items-center justify-between mb-4">
+                        <div>
+                            <div class="metric-label">Uptime</div>
+                            <div class="text-3xl font-bold text-yellow-600 mono" id="uptime-value">0h 0m</div>
+                        </div>
+                        <div class="text-4xl">⏱️</div>
+                    </div>
+                    <div class="text-sm text-gray-500">
+                        Status: <span class="font-semibold text-green-600">Running</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Performance Charts -->
+            <div class="performance-grid mb-8">
+                <div class="chart-container">
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="text-lg font-semibold text-gray-900">CPU Usage Over Time</h3>
+                        <span class="text-sm text-gray-500">Real-time updates</span>
+                    </div>
+                    <div class="h-64">
+                        <canvas id="cpuChart"></canvas>
+                    </div>
+                    <div class="mt-4 grid grid-cols-2 gap-4 text-sm">
+                        <div>
+                            <span class="text-gray-500">Average:</span>
+                            <span class="font-mono ml-2" id="cpu-avg-value">0%</span>
+                        </div>
+                        <div>
+                            <span class="text-gray-500">Peak:</span>
+                            <span class="font-mono ml-2" id="cpu-peak-value">0%</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="chart-container">
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="text-lg font-semibold text-gray-900">Memory Usage Over Time</h3>
+                        <span class="text-sm text-gray-500">Percentage usage</span>
+                    </div>
+                    <div class="h-64">
+                        <canvas id="memoryChart"></canvas>
+                    </div>
+                    <div class="mt-4 grid grid-cols-2 gap-4 text-sm">
+                        <div>
+                            <span class="text-gray-500">Used:</span>
+                            <span class="font-mono ml-2" id="memory-used-display">0 MB</span>
+                        </div>
+                        <div>
+                            <span class="text-gray-500">Available:</span>
+                            <span class="font-mono ml-2" id="memory-available-display">0 MB</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Detailed Metrics Table -->
+            <div class="enterprise-card rounded-xl overflow-hidden">
+                <div class="px-6 py-4 border-b border-gray-200 bg-gray-50">
+                    <h3 class="text-lg font-semibold text-gray-900">System Metrics Details</h3>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="data-table w-full">
+                        <thead>
+                            <tr>
+                                <th>Metric</th>
+                                <th>Current Value</th>
+                                <th>Status</th>
+                                <th>Threshold</th>
+                                <th>Last Updated</th>
+                            </tr>
+                        </thead>
+                        <tbody id="metrics-table-body">
+                            <!-- Metrics will be populated here -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        // Global variables
+        let ws = null;
+        let clientData = new Map();
+        let currentClient = null;
+        let currentPage = 'dashboard';
+        let charts = {};
+        let reconnectAttempts = 0;
+        const maxReconnectAttempts = 5;
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('🚀 Dashboard initializing...');
+            updateCurrentTime();
+            setInterval(updateCurrentTime, 1000);
+            initializeWebSocket();
+        });
+
+        // Page Navigation
+        function navigateToPage(pageName, clientId = null) {
+            console.log(`📄 Navigating to ${pageName}`, clientId ? `for client: ${clientId}` : '');
+            
+            const currentPageElement = document.getElementById(currentPage + '-page');
+            const newPageElement = document.getElementById(pageName + '-page');
+            
+            currentPageElement.classList.add('slide-out-left');
+            
+            setTimeout(() => {
+                currentPageElement.classList.add('hidden');
+                currentPageElement.classList.remove('slide-out-left');
+                
+                newPageElement.classList.remove('hidden');
+                
+                currentPage = pageName;
+                
+                if (pageName === 'dashboard') {
+                    updateBreadcrumb('Dashboard');
+                    currentClient = null;
+                } else if (pageName === 'client-details' && clientId) {
+                    const client = clientData.get(clientId);
+                    if (client) {
+                        currentClient = clientId;
+                        updateBreadcrumb('Dashboard > ' + clientId);
+                        initializeClientDetailsPage(client);
+                    }
+                }
+            }, 150);
+        }
+
+        // Update breadcrumb
+        function updateBreadcrumb(text) {
+            const breadcrumb = document.getElementById('breadcrumb');
+            if (text.includes('>')) {
+                const parts = text.split(' > ');
+                breadcrumb.innerHTML = `
+                    <span class="cursor-pointer hover:text-blue-600" onclick="navigateToPage('dashboard')">${parts[0]}</span>
+                    <span class="text-gray-400"> > </span>
+                    <span class="active">${parts[1]}</span>
+                `;
+            } else {
+                breadcrumb.innerHTML = `<span class="active">${text}</span>`;
+            }
+        }
+
+        // Update current time
+        function updateCurrentTime() {
+            const now = new Date();
+            document.getElementById('current-time').textContent = now.toLocaleTimeString();
+        }
+
+        // Initialize WebSocket connection
+        function initializeWebSocket() {
+            try {
+                console.log('🔌 Attempting to connect to WebSocket...');
+                ws = new WebSocket("ws://localhost:8080");
+                
+                ws.onopen = function() {
+                    console.log("✅ WebSocket connected successfully");
+                    updateConnectionStatus(true);
+                    reconnectAttempts = 0;
+                };
+                
+                ws.onmessage = function(event) {
+                    try {
+                        console.log("📩 Raw WebSocket data received:", event.data);
+                        const data = JSON.parse(event.data);
+                        console.log("📊 Parsed data:", data);
+                        updateClientData(data);
+                    } catch (error) {
+                        console.error("❌ Error parsing WebSocket data:", error);
+                        console.error("Raw data was:", event.data);
+                    }
+                };
+                
+                ws.onclose = function(event) {
+                    console.log(`❌ WebSocket disconnected. Code: ${event.code}, Reason: ${event.reason}`);
+                    updateConnectionStatus(false);
+                    
+                    // Attempt reconnection with exponential backoff
+                    if (reconnectAttempts < maxReconnectAttempts) {
+                        const delay = Math.min(1000 * Math.pow(2, reconnectAttempts), 30000);
+                        console.log(`⏳ Reconnecting in ${delay/1000}s... (attempt ${reconnectAttempts + 1}/${maxReconnectAttempts})`);
+                        setTimeout(() => {
+                            reconnectAttempts++;
+                            initializeWebSocket();
+                        }, delay);
+                    } else {
+                        console.log("❌ Max reconnection attempts reached");
+                        updateConnectionStatus(false, "Connection failed");
+                    }
+                };
+                
+                ws.onerror = function(error) {
+                    console.error("❌ WebSocket error:", error);
+                    updateConnectionStatus(false, "Connection error");
+                };
+                
+            } catch (error) {
+                console.error("❌ Failed to create WebSocket:", error);
+                updateConnectionStatus(false, "Failed to connect");
+            }
+        }
+
+        // Update connection status
+        function updateConnectionStatus(connected, message = null) {
+            const statusElement = document.getElementById('connection-status');
+            const loadingElement = document.getElementById('loading-indicator');
+            const container = document.getElementById('connection-status-container');
+            
+            if (connected) {
+                statusElement.textContent = 'Connected';
+                container.className = 'connection-status connected flex items-center space-x-2';
+                loadingElement.style.display = 'none';
+            } else {
+                statusElement.textContent = message || 'Disconnected';
+                container.className = 'connection-status disconnected flex items-center space-x-2';
+                loadingElement.style.display = 'inline-block';
+            }
+        }
+
+        // Update client data from WebSocket
+        // Update client data from WebSocket
+function updateClientData(data) {
+    console.log("📊 Processing client data:", data);
+    
+    if (!data.client) {
+        console.error("❌ Invalid data: missing client name");
+        return;
+    }
+    
+    const clientId = data.client;
+    const now = new Date();
+
+    // Create new client entry if doesn't exist
+    if (!clientData.has(clientId)) {
+        console.log(`🆕 New client detected: ${clientId}`);
+        clientData.set(clientId, {
+            client: clientId,
+            cpu: 0,
+            memUsed: 0,
+            memTotal: 0,
+            memPercent: 0,
+            uptime: 0,
+            uptimeBase: 0,  // NEW: Store the base uptime
+            uptimeStartTime: now,  // NEW: When we started tracking
+            history: {
+                cpu: [],
+                memory: [],
+                timestamps: []
+            },
+            lastUpdate: now,
+            isOnline: true
+        });
+    }
+
+    const client = clientData.get(clientId);
+    
+    // Parse values
+    const cpu = parseFloat(data.cpu) || 0;
+    const memUsed = parseInt(data.memUsed) || 0;
+    const memTotal = parseInt(data.memTotal) || 0;
+    const memPercent = parseInt(data.memPercent) || 0;
+    const serverUptime = parseInt(data.uptime) || 0;
+
+    // Update uptime tracking
+    // If this is a new uptime value from server, use it as the new base
+    if (serverUptime !== client.uptimeBase) {
+        client.uptimeBase = serverUptime;
+        client.uptimeStartTime = now;
+    }
+
+    // Update client object
+    Object.assign(client, {
+        cpu: cpu,
+        memUsed: memUsed,
+        memTotal: memTotal,
+        memPercent: memPercent,
+        lastUpdate: now,
+        isOnline: true
+    });
+
+    // Add to history
+    client.history.cpu.push(cpu);
+    client.history.memory.push(memPercent);
+    client.history.timestamps.push(now.toLocaleTimeString());
+
+    if (client.history.cpu.length > 50) {
+        client.history.cpu.shift();
+        client.history.memory.shift();
+        client.history.timestamps.shift();
+    }
+
+    // Update UI
+    if (currentPage === 'dashboard') {
+        updateDashboardSummary();
+        updateClientTable();
+    } else if (currentPage === 'client-details' && currentClient === clientId) {
+        updateClientDetailsPage(client);
+    }
+    saveToDatabase(client);
+}
+// Save data to database
+function saveToDatabase(clientData) {
+    const dataToSave = {
+        timestamp: new Date().toISOString(),
+        client: clientData.client,
+        cpu: clientData.cpu,
+        memUsed: clientData.memUsed,
+        memTotal: clientData.memTotal,
+        memPercent: clientData.memPercent,
+        uptime: getCurrentUptime(clientData)
+    };
+    
+    fetch('http://localhost:3000/api/save-metrics', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(dataToSave)
+    })
+    .then(response => response.json())
+    .then(data => {
+        console.log('✅ Data saved to database:', data);
+    })
+    .catch((error) => {
+        console.error('❌ Error saving to database:', error);
+    });
+}
+
+        // Update dashboard summary cards
+        function updateDashboardSummary() {
+            const clients = Array.from(clientData.values());
+            const totalClients = clients.length;
+            const onlineClients = clients.filter(c => isClientOnline(c)).length;
+            const offlineClients = totalClients - onlineClients;
+
+        function updateClientAvatars() {
+    const avatarsContainer = document.getElementById('client-avatars');
+    const clients = Array.from(clientData.values()).filter(c => isClientOnline(c));
+    const colors = ['#10b981', '#3b82f6', '#8b5cf6', '#f59e0b', '#ef4444'];
+    avatarsContainer.innerHTML = clients.slice(0, 5).map((client, index) => {
+        const firstLetter = client.client.charAt(0).toUpperCase();
+        return `<div class="w-8 h-8 rounded-full flex items-center justify-center text-white text-sm font-bold" style="background: ${colors[index % colors.length]}">${firstLetter}</div>`;
+    }).join('');
+    if (clients.length > 5) avatarsContainer.innerHTML += `<div class="w-8 h-8 rounded-full flex items-center justify-center text-white text-xs font-bold bg-gray-500">+${clients.length - 5}</div>`;
+}
+            
+            // Calculate average load (CPU usage)
+            const avgLoad = totalClients > 0 ? 
+                (clients.reduce((sum, c) => sum + (parseFloat(c.cpu) || 0), 0) / totalClients).toFixed(1) : 0;
+
+            document.getElementById('total-clients').textContent = totalClients;
+            document.getElementById('online-clients').textContent = onlineClients;
+            document.getElementById('offline-clients').textContent = offlineClients;
+            document.getElementById('avg-load').textContent = avgLoad + '%';
+
+            // Update alert count
+            let alerts = 0;
+            clients.forEach(client => {
+                if (client.cpu > 80 || client.memPercent > 80) alerts++;
+                if (!isClientOnline(client)) alerts++;
+            });
+            document.getElementById('alert-count').textContent = alerts;
+            updateClientAvatars();
+            console.log(`📈 Dashboard summary: ${totalClients} total, ${onlineClients} online, ${offlineClients} offline, ${avgLoad}% avg load, ${alerts} alerts`);
+        }
+
+        // Check if client is online (last update within 30 seconds)
+        function isClientOnline(client) {
+            const now = new Date();
+            const timeDiff = (now - client.lastUpdate) / 1000; // seconds
+            return timeDiff < 30;
+        }
+
+        // Format uptime in human readable format
+        function formatUptime(seconds) {
+            const hours = Math.floor(seconds / 3600);
+            const minutes = Math.floor((seconds % 3600) / 60);
+            return `${hours}h ${minutes}m`;
+        }
+        // Calculate current uptime for a client
+function getCurrentUptime(client) {
+    const now = Date.now();
+    const elapsedSeconds = Math.floor((now - client.uptimeStartTime.getTime()) / 1000);
+    return client.uptimeBase + elapsedSeconds;
+}
+        // Update client table
+       // Update client table
+// Update client table
+function updateClientTable() {
+    const tbody = document.getElementById('client-table-body');
+    const clients = Array.from(clientData.values());
+
+    if (clients.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="8" class="text-center py-8 text-gray-500"><div class="loading mx-auto mb-4"></div>Waiting for server connections...</td></tr>`;
+        return;
+    }
+
+    tbody.innerHTML = clients.map(client => {
+        const isOnline = isClientOnline(client);
+        const currentUptime = getCurrentUptime(client);  // Use the helper function
+        const uptimeStr = formatUptime(currentUptime);
+        const timeSinceUpdate = Math.floor((Date.now() - client.lastUpdate.getTime()) / 1000);
+        const cpu = parseFloat(client.cpu) || 0;
+        const memPercent = parseInt(client.memPercent) || 0;
+        const memUsed = parseInt(client.memUsed) || 0;
+        const memTotal = parseInt(client.memTotal) || 0;
+        
+        return `
+            <tr onclick="navigateToPage('client-details', '${client.client}')" class="hover:bg-gray-50 cursor-pointer">
+                <td class="font-semibold">${client.client}</td>
+                <td><span class="status-dot ${isOnline ? 'status-online' : 'status-offline'} mr-2"></span><span class="font-medium ${isOnline ? 'text-green-600' : 'text-red-600'}">${isOnline ? 'Online' : 'Offline'}</span></td>
+                <td><span class="font-mono font-semibold ${cpu > 80 ? 'text-red-600' : cpu > 60 ? 'text-yellow-600' : 'text-green-600'}">${cpu.toFixed(2)}%</span></td>
+                <td class="font-mono">${memUsed} MB</td>
+                <td class="font-mono">${memTotal} MB</td>
+                <td><span class="font-mono font-semibold ${memPercent > 80 ? 'text-red-600' : memPercent > 60 ? 'text-yellow-600' : 'text-green-600'}">${memPercent}%</span></td>
+                <td class="font-mono text-blue-600">${uptimeStr}</td>
+                <td class="font-mono text-gray-500">${timeSinceUpdate}s ago</td>
+            </tr>
+        `;
+    }).join('');
+}
+
+        // Initialize Client Details Page
+        function initializeClientDetailsPage(client) {
+            console.log(`🔍 Initializing details page for: ${client.client}`);
+            
+            document.getElementById('client-name-header').textContent = client.client;
+            document.getElementById('client-info-text').textContent = `Real-time performance monitoring for ${client.client}`;
+            
+            updateClientDetailsPage(client);
+        }
+
+        // Update Client Details Page
+        function updateClientDetailsPage(client) {
+            const isOnline = isClientOnline(client);
+            
+            // Update header info
+            document.getElementById('last-update-time').textContent = client.lastUpdate.toLocaleTimeString();
+            
+            const statusBadge = document.getElementById('client-status-badge');
+            if (isOnline) {
+                statusBadge.innerHTML = '<span class="status-dot status-online mr-2"></span>Online';
+                statusBadge.className = 'connection-status connected flex items-center space-x-2';
+            } else {
+                statusBadge.innerHTML = '<span class="status-dot status-offline mr-2"></span>Offline';
+                statusBadge.className = 'connection-status disconnected flex items-center space-x-2';
+            }
+            
+            // Update metric cards
+            const cpu = parseFloat(client.cpu) || 0;
+            const memPercent = parseInt(client.memPercent) || 0;
+            const memUsed = parseInt(client.memUsed) || 0;
+            const memTotal = parseInt(client.memTotal) || 0;
+            const uptime = parseInt(client.uptime) || 0;
+            
+            document.getElementById('cpu-current-value').textContent = cpu.toFixed(2) + '%';
+            document.getElementById('memory-current-value').textContent = memPercent + '%';
+            document.getElementById('memory-used-value').textContent = memUsed + ' MB';
+            document.getElementById('memory-total-value').textContent = memTotal + ' MB';
+            document.getElementById('uptime-value').textContent = formatUptime(uptime);
+            
+            // Update progress bars
+            document.getElementById('cpu-progress-bar').style.width = Math.min(cpu, 100) + '%';
+            document.getElementById('memory-progress-bar').style.width = Math.min(memPercent, 100) + '%';
+            
+            // Update charts
+            updateCharts(client);
+            
+            // Update detailed metrics table
+            updateMetricsTable(client);
+        }
+
+        // Update charts with history
+        function updateCharts(client) {
+            // CPU Chart
+            if (!charts.cpu) {
+                const ctx = document.getElementById('cpuChart').getContext('2d');
+                charts.cpu = new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        labels: client.history.timestamps,
+                        datasets: [{
+                            label: 'CPU Usage (%)',
+                            data: client.history.cpu,
+                            borderColor: '#3b82f6',
+                            backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                            fill: true,
+                            tension: 0.3,
+                            borderWidth: 2,
+                            pointRadius: 0,
+                            pointHoverRadius: 5
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        animation: false,
+                        scales: {
+                            y: { 
+                                beginAtZero: true, 
+                                max: 100,
+                                grid: {
+                                    color: 'rgba(0, 0, 0, 0.1)'
+                                }
+                            },
+                            x: {
+                                grid: {
+                                    color: 'rgba(0, 0, 0, 0.1)'
+                                }
+                            }
+                        },
+                        plugins: {
+                            legend: {
+                                display: false
+                            }
+                        }
+                    }
+                });
+            } else {
+                charts.cpu.data.labels = client.history.timestamps;
+                charts.cpu.data.datasets[0].data = client.history.cpu;
+                charts.cpu.update('none');
+            }
+
+            // Memory Chart
+            if (!charts.memory) {
+                const ctx = document.getElementById('memoryChart').getContext('2d');
+                charts.memory = new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        labels: client.history.timestamps,
+                        datasets: [{
+                            label: 'Memory Usage (%)',
+                            data: client.history.memory,
+                            borderColor: '#10b981',
+                            backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                            fill: true,
+                            tension: 0.3,
+                            borderWidth: 2,
+                            pointRadius: 0,
+                            pointHoverRadius: 5
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        animation: false,
+                        scales: {
+                            y: { 
+                                beginAtZero: true, 
+                                max: 100,
+                                grid: {
+                                    color: 'rgba(0, 0, 0, 0.1)'
+                                }
+                            },
+                            x: {
+                                grid: {
+                                    color: 'rgba(0, 0, 0, 0.1)'
+                                }
+                            }
+                        },
+                        plugins: {
+                            legend: {
+                                display: false
+                            }
+                        }
+                    }
+                });
+            } else {
+                charts.memory.data.labels = client.history.timestamps;
+                charts.memory.data.datasets[0].data = client.history.memory;
+                charts.memory.update('none');
+            }
+
+            // Update chart statistics
+            if (client.history.cpu.length > 0) {
+                const avgCpu = (client.history.cpu.reduce((a, b) => a + b, 0) / client.history.cpu.length).toFixed(1);
+                const peakCpu = Math.max(...client.history.cpu).toFixed(1);
+                document.getElementById('cpu-avg-value').textContent = avgCpu + "%";
+                document.getElementById('cpu-peak-value').textContent = peakCpu + "%";
+            }
+
+            const usedMem = parseInt(client.memUsed) || 0;
+            const totalMem = parseInt(client.memTotal) || 0;
+            const availableMem = totalMem - usedMem;
+            document.getElementById('memory-used-display').textContent = usedMem + " MB";
+            document.getElementById('memory-available-display').textContent = availableMem + " MB";
+        }
+
+        // Update detailed metrics table
+        function updateMetricsTable(client) {
+            const tbody = document.getElementById('metrics-table-body');
+            const now = new Date();
+            
+            const metrics = [
+                {
+                    name: 'CPU Usage',
+                    value: (parseFloat(client.cpu) || 0).toFixed(2) + '%',
+                    status: (client.cpu > 80) ? 'Critical' : (client.cpu > 60) ? 'Warning' : 'Good',
+                    threshold: '< 80%',
+                    updated: now.toLocaleTimeString()
+                },
+                {
+                    name: 'Memory Usage',
+                    value: (parseInt(client.memPercent) || 0) + '%',
+                    status: (client.memPercent > 80) ? 'Critical' : (client.memPercent > 60) ? 'Warning' : 'Good',
+                    threshold: '< 80%',
+                    updated: now.toLocaleTimeString()
+                },
+                {
+                    name: 'Memory Used',
+                    value: (parseInt(client.memUsed) || 0) + ' MB',
+                    status: 'Info',
+                    threshold: 'N/A',
+                    updated: now.toLocaleTimeString()
+                },
+                {
+                    name: 'Memory Total',
+                    value: (parseInt(client.memTotal) || 0) + ' MB',
+                    status: 'Info',
+                    threshold: 'N/A',
+                    updated: now.toLocaleTimeString()
+                },
+                {
+                    name: 'Uptime',
+                    value: formatUptime(parseInt(client.uptime) || 0),
+                    status: 'Good',
+                    threshold: 'N/A',
+                    updated: now.toLocaleTimeString()
+                }
+            ];
+
+            tbody.innerHTML = metrics.map(metric => {
+                const statusColor = metric.status === 'Critical' ? 'text-red-600' : 
+                                   metric.status === 'Warning' ? 'text-yellow-600' : 
+                                   metric.status === 'Good' ? 'text-green-600' : 'text-gray-600';
+                
+                return `
+                    <tr>
+                        <td class="font-semibold">${metric.name}</td>
+                        <td class="font-mono">${metric.value}</td>
+                        <td class="font-semibold ${statusColor}">${metric.status}</td>
+                        <td class="font-mono text-gray-500">${metric.threshold}</td>
+                        <td class="font-mono text-gray-500">${metric.updated}</td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        // Refresh data function
+        function refreshData() {
+            console.log('🔄 Refresh data requested');
+            
+            if (ws && ws.readyState === WebSocket.OPEN) {
+                console.log('📡 WebSocket is connected, sending refresh request');
+                // You can send a refresh request to the server if needed
+                ws.send(JSON.stringify({ action: "refresh" }));
+            } else {
+                console.log('❌ WebSocket not connected, attempting to reconnect');
+                initializeWebSocket();
+            }
+        }
+
+        // Auto-refresh client online status
+      // Auto-refresh client online status
+// Auto-refresh client online status AND update table every second
+setInterval(() => {
+    const now = new Date();
+    let statusChanged = false;
+    
+    clientData.forEach((client, clientId) => {
+        const timeDiff = (now - client.lastUpdate) / 1000;
+        const wasOnline = client.isOnline;
+        client.isOnline = timeDiff < 30;
+        
+        if (wasOnline !== client.isOnline) {
+            console.log(`🔄 Client ${clientId} status changed to: ${client.isOnline ? 'online' : 'offline'}`);
+            statusChanged = true;
+        }
+    });
+    
+    // Update dashboard table every second for real-time uptime
+    if (currentPage === 'dashboard' && clientData.size > 0) {
+        updateClientTable();
+        updateDashboardSummary();
+    }
+    
+    // Update client details page every second
+    if (currentPage === 'client-details' && currentClient) {
+        const client = clientData.get(currentClient);
+        if (client) {
+            // Calculate current uptime with elapsed time
+            const secondsSinceUpdate = Math.floor((Date.now() - client.lastUpdate.getTime()) / 1000);
+            const currentUptime = client.uptime + secondsSinceUpdate;
+            document.getElementById('uptime-value').textContent = formatUptime(currentUptime);
+            document.getElementById('last-update-time').textContent = client.lastUpdate.toLocaleTimeString() + ` (${secondsSinceUpdate}s ago)`;
+        }
+    }
+}, 1000); // Run every 1 second // Update every 1 second for real-time display // Check every 5 seconds
+
+        // Export data function (placeholder)
+        window.exportData = function() {
+            const clients = Array.from(clientData.values());
+            const exportData = clients.map(client => ({
+                name: client.client,
+                cpu: client.cpu,
+                memoryPercent: client.memPercent,
+                memoryUsed: client.memUsed,
+                memoryTotal: client.memTotal,
+                uptime: client.uptime,
+                status: isClientOnline(client) ? 'Online' : 'Offline',
+                lastUpdate: client.lastUpdate.toISOString()
+            }));
+            
+            console.log('📊 Export data:', exportData);
+            
+            // Create and download CSV
+            const csv = convertToCSV(exportData);
+            const blob = new Blob([csv], { type: 'text/csv' });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `server-metrics-${new Date().toISOString().split('T')[0]}.csv`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            window.URL.revokeObjectURL(url);
+        };
+
+        // Convert JSON to CSV
+        function convertToCSV(data) {
+            if (!data.length) return '';
+            
+            const headers = Object.keys(data[0]);
+            const csvContent = [
+                headers.join(','),
+                ...data.map(row => headers.map(header => {
+                    const value = row[header];
+                    return typeof value === 'string' && value.includes(',') ? `"${value}"` : value;
+                }).join(','))
+            ].join('\n');
+            
+            return csvContent;
+        }
+
+        // Debug function to show current state
+        window.debugDashboard = function() {
+            console.log('🐛 Dashboard Debug Info:');
+            console.log('WebSocket state:', ws ? ws.readyState : 'null');
+            console.log('Connected clients:', clientData.size);
+            console.log('Current page:', currentPage);
+            console.log('Client data:', Object.fromEntries(clientData));
+        };
+
+        // Add error handling for charts
+        Chart.defaults.font.family = 'Inter, sans-serif';
+        Chart.defaults.color = '#64748b';
+
+        console.log('✅ Dashboard JavaScript loaded successfully');
+    </script>
+</body>
+</html>
